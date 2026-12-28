@@ -32,6 +32,21 @@ Early. What exists today is the foundation, not the site:
 | Web UI | drop-a-zip → full page, client-side |
 | Lookup endpoint | done — POST film ids, get metadata, 304 on repeat |
 
+## Running the site
+
+```bash
+npm install
+cp .env.example .env      # paste your TMDB v3 API key
+npm run build             # builds the web app into dist/web
+npm start                 # serves it plus /api/films on $PORT (default 8080)
+```
+
+Any host that runs Node ≥ 23.6 with a writable disk works (Render, Fly, Railway,
+a VPS). Set `TMDB_API_KEY` in the host's environment and point `FILMPRINT_DB` at a
+persistent volume, since the SQLite store is the cache that makes repeat lookups
+free. Films the store has never seen are resolved against TMDB on first upload,
+so no pre-built dataset is required. `npm run dev` does the same with hot reload.
+
 ## Getting started
 
 ```bash

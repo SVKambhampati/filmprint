@@ -246,30 +246,45 @@ export type Scale = {
  */
 export function PositionScales({ scales }: { scales: Scale[] }) {
   const [box, W] = useWidth<HTMLDivElement>();
-  const rowH = 66;
-  const H = scales.length * rowH;
   const padX = 4;
   const trackW = W - padX * 2;
+  // Chart text is monospace (0.6em advance), so collisions are computable rather
+  // than guessed: stack the value under the measure, and drop the reference label
+  // below the poles, only when they would actually overlap.
+  const textW = (s: string, size: number) => s.length * size * 0.6;
+
+  let top = 0;
+  const rows = scales.map((sc) => {
+    const valueText = `${sc.format(sc.value)} · ${sc.verdict}`;
+    const stack = textW(sc.measure, 10.5) + textW(valueText, 12.5) + 16 > trackW;
+    const at = (v: number) =>
+      padX + ((Math.min(sc.domain[1], Math.max(sc.domain[0], v)) - sc.domain[0]) / (sc.domain[1] - sc.domain[0])) * trackW;
+    const refX = sc.reference != null ? at(sc.reference) : null;
+    const half = sc.referenceLabel ? textW(sc.referenceLabel, 9.5) / 2 : 0;
+    const refLow =
+      refX != null &&
+      (refX - half < padX + textW(sc.poles[0], 9.5) + 8 || refX + half > W - padX - textW(sc.poles[1], 9.5) - 8);
+    const y = top + (stack ? 45 : 30);
+    top = y + (refLow ? 49 : 36);
+    return { sc, valueText, stack, at, refX, refLow, y };
+  });
+  const H = top;
 
   return (
     <div ref={box} className="viz-box">
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="viz-svg" role="img">
-        {scales.map((sc, i) => {
-          const y = i * rowH + 30;
-          const clamp = (v: number) => Math.min(sc.domain[1], Math.max(sc.domain[0], v));
-          const at = (v: number) => padX + ((clamp(v) - sc.domain[0]) / (sc.domain[1] - sc.domain[0])) * trackW;
+        {rows.map(({ sc, valueText, stack, at, refX, refLow, y }) => {
           const vx = at(sc.value);
-          const refX = sc.reference != null ? at(sc.reference) : null;
           return (
             <g key={sc.measure}>
               {/* Measure on the left, value on the right, one baseline. An earlier
                   version floated the value above the marker, where it collided with
                   this label whenever the marker sat mid-track. */}
-              <text x={padX} y={y - 15} fontSize="10.5" fill={VIZ.inkMuted}>
+              <text x={padX} y={y - (stack ? 30 : 15)} fontSize="10.5" fill={VIZ.inkMuted}>
                 {sc.measure}
               </text>
-              <text x={W - padX} y={y - 15} fontSize="12.5" fill={VIZ.ink} textAnchor="end">
-                {sc.format(sc.value)} · {sc.verdict}
+              <text x={stack ? padX : W - padX} y={y - 15} fontSize="12.5" fill={VIZ.ink} textAnchor={stack ? "start" : "end"}>
+                {valueText}
               </text>
 
               {/* Track, then the filled span from the reference to the value, so
@@ -288,7 +303,7 @@ export function PositionScales({ scales }: { scales: Scale[] }) {
                   />
                   <line x1={refX} x2={refX} y1={y - 9} y2={y + 9} stroke={VIZ.axis} strokeWidth="1" />
                   {sc.referenceLabel ? (
-                    <text x={refX} y={y + 22} fontSize="9.5" fill={VIZ.inkMuted} textAnchor="middle">
+                    <text x={Math.min(W - padX - textW(sc.referenceLabel, 9.5) / 2, Math.max(padX + textW(sc.referenceLabel, 9.5) / 2, refX))} y={y + (refLow ? 35 : 22)} fontSize="9.5" fill={VIZ.inkMuted} textAnchor="middle">
                       {sc.referenceLabel}
                     </text>
                   ) : null}

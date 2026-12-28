@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "See your filmprint \u2014 stats about what your Letterboxd history says about you.",
+  "description": "See your filmprint — stats about what your Letterboxd history says about you.",
   "engines": {
     "node": ">=23.6"
   },
@@ -16,9 +16,14 @@
     "stats": "node src/generator/stats.ts",
     "dump:payload": "node src/generator/payload.ts",
     "dev": "vite",
-    "build:web": "vite build"
+    "build:web": "vite build",
+    "build": "vite build",
+    "start": "node src/server/main.ts"
   },
   "devDependencies": {
+    "@fontsource-variable/bodoni-moda": "^6.0.0",
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
     "@types/node": "^22.10.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",

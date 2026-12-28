@@ -7,7 +7,7 @@
  * aspirational.
  */
 import { unzipSync, strFromU8 } from "fflate";
-import { normalizeExport, allFilms, type ExportSummary } from "../../../src/hygiene/normalize.ts";
+import { normalizeExport, allFilms, type ExportSummary, type FilmRef } from "../../../src/hygiene/normalize.ts";
 import { buildProfile } from "../../../src/stats/profile.ts";
 import { buildContext } from "../../../src/stats/context.ts";
 import { composePage, type Page } from "../../../src/stats/compose.ts";
@@ -76,26 +76,47 @@ export type Analysis = {
   requested: number;
 };
 
-export type LookupFn = (filmKeys: string[]) => Promise<MetadataPayload>;
+export type LookupFn = (films: FilmRef[], onProgress?: (done: number, total: number) => void) => Promise<MetadataPayload>;
+
+/** Films per request. Small enough that a first-time lookup reports progress often. */
+const CHUNK = 150;
 
 /**
- * The real lookup: POST film identifiers, get metadata back.
+ * The real lookup: POST film identifiers and titles, get metadata back.
  *
- * The request body contains nothing but film keys — no ratings, no dates, no
- * reviews. Those never leave the tab, which is what makes the claim on the front
- * page true rather than decorative.
+ * The request body contains film keys and their (title, year) — no ratings, no
+ * dates, no reviews. Those never leave the tab, which is what makes the claim on
+ * the front page true rather than decorative.
  */
-export const httpLookup: LookupFn = async (filmKeys) => {
-  const res = await fetch("/api/films", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ filmKeys }),
-  });
-  if (!res.ok) {
-    const detail = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(detail?.error ?? `Could not look up your films (${res.status}).`);
+export const httpLookup: LookupFn = async (films, onProgress) => {
+  const merged: MetadataPayload = {
+    films: [], genres: {}, crew: {}, cast: {}, keywords: {}, countries: {},
+    collectionParts: {}, collectionNames: {}, unresolved: [],
+  };
+  for (let i = 0; i < films.length; i += CHUNK) {
+    onProgress?.(i, films.length);
+    const chunk = films.slice(i, i + CHUNK);
+    const res = await fetch("/api/films", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        filmKeys: chunk.map((f) => f.key),
+        titles: Object.fromEntries(chunk.map((f) => [f.key, [f.name, f.year]])),
+      }),
+    });
+    if (!res.ok) {
+      const detail = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(detail?.error ?? `Could not look up your films (${res.status}).`);
+    }
+    const p = (await res.json()) as MetadataPayload;
+    merged.films.push(...p.films);
+    merged.unresolved.push(...p.unresolved);
+    for (const k of ["genres", "crew", "cast", "keywords", "countries", "collectionParts", "collectionNames"] as const) {
+      Object.assign(merged[k], p[k]);
+    }
   }
-  return (await res.json()) as MetadataPayload;
+  onProgress?.(films.length, films.length);
+  return merged;
 };
 
 /** Static-file fallback, for working on the layout without the API running. */
@@ -105,14 +126,19 @@ export const fixtureLookup: LookupFn = async () => {
   return (await res.json()) as MetadataPayload;
 };
 
-export async function analyze(files: ExportFiles, lookup: LookupFn = httpLookup): Promise<Analysis> {
+export async function analyze(
+  files: ExportFiles,
+  onProgress?: (done: number, total: number) => void,
+  lookup: LookupFn = httpLookup,
+): Promise<Analysis> {
   const summary = normalizeExport(files);
-  const filmKeys = [...allFilms(summary).keys()];
+  const refs = [...allFilms(summary).values()];
+  const filmKeys = refs.map((f) => f.key);
   if (filmKeys.length === 0) {
     throw new Error("No films found. A Letterboxd export should contain ratings.csv or watched.csv.");
   }
 
-  const payload = await lookup(filmKeys);
+  const payload = await lookup(refs, onProgress);
   const maps = toMaps(payload);
 
   // Restrict to films this library actually references, in case the lookup
@@ -121,6 +147,10 @@ export async function analyze(files: ExportFiles, lookup: LookupFn = httpLookup)
   const joined = new Map<string, JoinedFilm>(
     payload.films.filter((f) => wanted.has(f.filmKey)).map((f) => [f.filmKey, f]),
   );
+
+  if (joined.size === 0) {
+    throw new Error("We couldn't match any of your films to film metadata right now. Please try again in a minute.");
+  }
 
   const profile = buildProfile(summary, { joined });
   const ctx = buildContext({ summary, profile, joined, ...maps });
