@@ -21,8 +21,9 @@
     "start": "node src/server/main.ts"
   },
   "devDependencies": {
-    "@fontsource-variable/jetbrains-mono": "^6.0.1",
-    "@fontsource-variable/mona-sans": "^6.0.1",
+    "@fontsource-variable/bodoni-moda": "^6.0.0",
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
     "@types/node": "^22.10.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",

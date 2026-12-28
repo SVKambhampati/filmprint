@@ -1,182 +1,118 @@
 # DESIGN.md — filmprint
 
-**Direction: House Lights.**
+**Direction: Projector Teal.** An editorial page set in a high-contrast Didone with a
+quiet grotesk for reading: teal-black at night, pale green-white by day, and one mint
+beam of accent, like a projector throw across a dark room.
+Read this before changing anything visual; change this file first, then
+`web/src/styles.css`.
 
-A cinema has two states: house lights up, when you find your seat and read the
-programme, and house lights down, when the picture is the only thing lit.
-filmprint has the same two themes. Light is warm paper and black ink; dark is
-near-black with the data glowing in it. Everything else is a calm, confident
-product site: one accent color, crisp 1px borders, generous space, short
-headlines that end in a period.
+## 1. Principles
 
-References this was built against: skillsui.app (warm neutrals, light/dark
-switch, category chips with counts, card catalog) and illos.dev (marketing
-structure: badge, hero with a live visual, numbered steps, FAQ, closing call to
-action, full footer).
+- **Type carries the page.** Headlines are Bodoni Moda at display sizes; the italic is
+  the emphasis voice ("Your films, *read closely.*"). Body text is small, muted and short.
+- **Label column + content.** Sections use `.split`: a narrow column of mono eyebrows
+  (26% on desktop) and the content beside it. Below 900px the label stacks on top.
+- **Lines, not cards.** Rows are separated by 1px `--line` hairlines. The only panels are
+  the hero's example finding, the drop zone and code blocks (10px / 8px radius, `--paper-2`).
+- **One accent.** The accent marks the primary action, the current tab's bar, the italic
+  headline, rank numerals and the first chart series. Nothing else wears it.
+- **Underline tabs.** Header nav, catalog filters and result sections share `Tabs`
+  (`components/Tabs.tsx`): plain links with a accent bar that slides to the current one.
 
-Tokens live in `web/src/styles.css` and chart tokens in `web/src/viz/tokens.ts`.
-This file is the spec; change it first.
+Banned: Inter, Roboto; purple or decorative gradients; pill badges; numbered step cards;
+icon-in-a-square feature tiles; FAQ accordion + centred closing CTA; uniform bordered card
+grids; emoji as icons. filmprint borrows a mood from shreyasvk.com (serif + sans, lots of
+air) but none of its specifics: no film-grain overlay, no sliding pill nav, no circular
+palette picker, no Geist Serif / DM Sans, no warm-grey/sapphire palette.
 
----
+## 2. Typography
 
-## 1. Site structure
+Self-hosted via Fontsource (`web/src/main.tsx`); never a font CDN, because the privacy
+promise is that only film titles leave the browser.
 
-A real multi-page site, not one long scroll. Routes are real URLs (pushState),
-so back/forward, reload and shared links work.
-
-| Route | Page | Job |
+| Role | Family | Use |
 |---|---|---|
-| `/` | Home | Explain it in 10 seconds: hero + example result, three steps, the five categories, the privacy proof, FAQ, closer |
-| `/start` | Upload | Steps on the left, dropzone on the right; becomes a progress card while working |
-| `/stats` | Catalog | All 28 stats as cards, filterable by category (`?c=taste`); after an upload each card shows *In your results / Not enough data / Coming soon* |
-| `/you` | Results overview | KPIs, the 3 strongest findings, category tiles, "what your films didn't say" |
-| `/you/<category>` | Results tab | That category's stat cards in a 2-column grid |
-| `/you/held` | Results tab | Every held-back stat and exactly what it needed |
-| `/privacy` | Privacy | What stays in the browser, what's sent, what's stored |
+| Serif | **Bodoni Moda** (variable, optical size, + italic) | headlines, titles, big numbers |
+| Sans | **Hanken Grotesk** (variable) | body, UI, buttons |
+| Mono | **IBM Plex Mono** 400 | eyebrows, chart text, code |
 
-Results live only in the tab that made them. Reloading `/you` shows an empty
-state that explains why. That's the privacy model, not a bug.
-
-**Chrome.** A sticky 64px header: logo, nav, theme switch, primary button. Below
-640px, nav and theme move into a menu. A four-column footer with the TMDB
-attribution, which is required by TMDB's terms. On results, a sticky tab bar
-sits under the header.
-
-## 2. What it is not
-
-- **No Inter, Roboto, Arial, Helvetica or bare `system-ui`** as a chosen
-  typeface (they're allowed only deep in a fallback stack).
-- **No purple, violet or indigo, and no decorative gradients.** The accent is a
-  true blue (hue around 220°), never drifting toward indigo.
-- **No drop shadows on cards.** Separation is surface plus a 1px border. The only
-  blur is the translucent sticky header and tab bar.
-- **No emoji as icons.** Icons are 1.8px-stroke inline SVG.
-- **No one-long-page results.** New content goes in a tab or a page.
-- **No color as the only signal.** Status pills have text; signal dots have labels.
-
-## 3. Typography
-
-Two families, both self-hosted (`@fontsource-variable`). A font CDN would leak
-visitors to a third party on a page that promises nothing leaves the browser
-except film titles.
-
-| Role | Face | Settings |
-|---|---|---|
-| Display + UI | **Mona Sans** Variable | headings `font-stretch: 110%`, weight 700, tracking −0.035em; body 400; UI labels 500–650 |
-| Data + metadata | **JetBrains Mono** Variable | eyebrows, tags, counts, chart text, code; always `tabular-nums` |
-
-| Token / class | Size | Use |
-|---|---|---|
-| `.display` | clamp(2.6rem, 6.2vw, 4.75rem) / 0.98 | home hero only |
-| `.h1` | clamp(2.1rem, 4.6vw, 3.4rem) / 1.02 | page titles |
-| `.h2` | clamp(1.6rem, 3vw, 2.3rem) / 1.08 | section titles |
-| `.card-title` | 1.2rem, 650 | card titles (features: up to 1.9rem, 700) |
-| `.lede` | clamp(1.05rem, 1.6vw, 1.2rem) | the sentence under a title, max 38em |
-| body | 1rem / 1.55 | |
-| `.mono` / `.eyebrow` | 0.72–0.75rem | metadata; eyebrows uppercase, +0.06em |
-
-Headlines are short, sentence case, and end in a period ("Five ways in.").
-Headings use `text-wrap: balance`.
-
-## 4. Color
-
-Both themes are first-class. The preference is Light / System / Dark, stored in
-`localStorage`, defaulting to System, and applied by an inline script in
-`index.html` before first paint so there's no flash.
-
-### Surfaces
-
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| `--bg` | `#f6f4ef` | `#0f0f0f` | page |
-| `--bg-alt` | `#efece5` | `#141414` | alternating sections, footer |
-| `--surface` | `#ffffff` | `#171717` | cards, inputs, the chart surface |
-| `--raised` | `#efece5` | `#222222` | tags, tracks, hover fills, inside cards |
-| `--border` | `#e4e0d8` | `#2a2a2a` | every card and divider |
-| `--border-strong` | `#8c8578` | `#6e6e6e` | dashed dropzone, hover borders: ≥3:1 for controls |
-
-**Surface contrast.** The step from `--bg` to `--surface` is deliberately small
-(about 1.1:1). Every surface edge therefore also carries a 1px `--border`; tone
-alone never separates two planes. Cards never nest more than one level (a
-`--raised` tag inside a `--surface` card is the limit).
-
-### Text (WCAG contrast, measured)
-
-| Token | Light | on bg / surface | Dark | on bg / surface |
+| Token | Size | Weight | Tracking | Leading |
 |---|---|---|---|---|
-| `--text` | `#1a1a1a` | 15.8 / 17.4 | `#f2f0eb` | 16.8 / 15.7 |
-| `--text-2` | `#47443e` | 8.8 / 9.7 | `#c4c1ba` | 10.7 / 10.0 |
-| `--muted` | `#69655c` | 5.3 / 5.8 | `#9c9890` | 6.7 / 6.2 |
-| `--accent-text` | `#1d55cf` | ≥4.9 | `#8fb0fb` | ≥6.4 |
+| `.display` | clamp(52px, 7.4vw, 116px) | 500 (italic em 400) | -0.025em | 0.98 |
+| `.h1` | clamp(44px, 6.6vw, 104px) | 500 | -0.02em | 0.95 |
+| `.h2` | clamp(36px, 5vw, 72px) | 500 | -0.02em | 1 |
+| `.entry-title` | clamp(32px, 3.6vw, 52px) | 500 | -0.025em | 1 |
+| `.row-title` | clamp(24px, 2vw, 34px) | 500 | -0.02em | 1 |
+| body | 16px | 400 | 0 | 1.6 |
+| `.lede` | 17px, `--muted` | 400 | 0 | 1.6 |
+| `.eyebrow` | 12px mono | 400 | 0.04em | — |
 
-`--muted` is the floor for any text.
+Chart text is IBM Plex Mono at a 0.6em advance. `Primitives.tsx` (Bars label width,
+6.6px/char at 11px) and `Scatter.tsx` (`textW = len * size * 0.6`) depend on it.
 
-### Accent and status
+## 3. Colour tokens
 
-- `--accent`: `#2160e8` light, `#6b98fa` dark. It's used for the active tab
-  underline, focus rings, the "strong signal" dot, primary-button hover, the
-  dropzone drag state and links. Primary buttons are **ink** (`--text`
-  background) and turn accent on hover; text on accent is 5.4:1 (light) and
-  6.8:1 (dark).
-- Status pairs (`--good`, `--warn`, `--danger`, each with a `-soft` background)
-  are reserved for states: *In your results*, *Not enough data*, errors.
-  They're never used as decoration or as a chart series.
+Chosen per theme, not inverted. The theme pref (system / light / dark) resolves onto
+`<html data-theme>` before first paint (inline script in `index.html`, mirrored by
+`theme.tsx`); a single button cycles system → light → dark.
 
-### Charts
+| Token | Light | Dark | Role |
+|---|---|---|---|
+| `--paper` | #f3f7f5 | #0c1615 | page |
+| `--paper-2` | #e8efec | #122120 | the few panels |
+| `--ink` | #0f1f1c | #e8f1ee | text |
+| `--ink-2` | #2f433e | #bccbc6 | secondary text |
+| `--muted` | #52675f | #8aa19b | ledes, labels, metadata |
+| `--line` | #d3ddd9 | #20302e | hairlines, borders |
+| `--accent` | #0b7a64 | #4fd1ae | teal/mint: button fill, tab bar, marks |
+| `--accent-text` | #0a6e5a | #5fdcb9 | accent as text (AA on paper: 5.7 / 10.9) |
+| `--accent-wash` | #ddf1ea | #12302a | drop-zone hover |
+| `--on-accent` | #ffffff | #0c1615 | text on an accent button |
+| `--good` / `--warn` / `--danger` | #1f7a4d / #8a5600 / #b3261e | #6cc59a / #e3ad5c / #ff8a7a | status, always with a word |
 
-Chart colors are CSS variables (`--viz-*`), so charts switch with the theme
-without re-rendering. `viz/tokens.ts` only references them.
+### Surface contrast
 
-Validated with the dataviz skill's `validate_palette.js --pairs all`; every
-check passes in both themes:
+One page surface. Hierarchy comes from type size and the label column; panels use
+`--paper-2` plus a `--line` border and are rare. The accent button is the strongest
+object on any screen, and each screen has one.
 
-| Slot | Light (on `#ffffff`) | Dark (on `#171717`) |
+### Chart palette
+
+Validated with the dataviz skill's `validate_palette.js --pairs all`, all checks pass:
+
+| Slot | Light (on #f3f7f5) | Dark (on #0c1615) |
 |---|---|---|
-| `s0` blue (emphasis) | `#2160e8` | `#4f86f7` |
-| `s1` orange | `#e8590c` | `#ec7a3a` |
-| `s2` teal | `#11916b` | `#21a9a9` |
-| worst CVD ΔE | 9.8 | 14.4 |
+| s0 teal | #00806a | #2db08f |
+| s1 burnt orange | #c2571b | #de7a42 |
+| s2 periwinkle | #5b5fc7 | #8f93f0 |
+| worst CVD ΔE | 9.7 | 10.6 |
 
-- A single series with no singled-out mark is drawn in `--viz-neutral` (the
-  muted ink). Blue goes on the mark the chart is about.
-- Sequential: six discrete blue steps. Diverging: orange ↔ blue through a gray.
-- Chart text is JetBrains Mono, in ink tokens, never in a series color.
-- Change any `--viz-s*` hex and the validator must be re-run for that theme.
+Sequential is a teal ramp (`--viz-q0…q5`); diverging runs orange → `--viz-mid` → teal.
+Change a hex, re-run the validator for both themes, and update `web/src/viz/tokens.ts`.
 
-## 5. Shape and space
+## 4. Components
 
-- Radius: 8px (buttons, tags), 12px (KPIs, alerts), 16px (cards), 20–24px (the
-  dropzone and closer), pill for badges and chips.
-- Container 1200px, 24px gutters. Sections are 56–104px tall, scaling with the
-  viewport.
-- Grids use `minmax(0, 1fr)` columns, so wide content (charts, posters) can
-  never push a page sideways.
-- Hit targets are at least 44px; the header's small button is 36px with a
-  padded hit area.
+- **Button** `.btn`: 46px, 6px radius, accent fill, 600 weight. Hover darkens toward ink.
+  `.btn-ghost` is a `--line` outline. `.btn-sm` is 36px.
+- **Link** `.link`: 500 weight with a 1.5px accent underline offset 5px.
+- **Tabs**: see §1. Result tabs stick under the header with a hairline beneath.
+- **Theme button**: 36px square outline with the current mode's icon.
+- **Logo**: a small film-frame mark in the accent + "filmprint" in Bodoni italic.
+- **Entry** (a stat): label column has the rank numeral (overview only), category and
+  signal; the body has title, chart, sentence, and a "How to read this" toggle.
+
+## 5. Spacing & layout
+
+Max width 1360px; gutter clamp(20px, 4vw, 56px). `.band` sections are
+clamp(64px, 10vw, 140px) top and bottom. Inside, only `.gap-sm` (10px), `.gap-top`
+(32px), `.gap-lg` (56px). Breakpoints: 760px (header → Menu; two-up ledgers), 900px
+(label column, wide rows), 1000px (hero and upload two-up). Targets are ≥36px; primary
+actions 46px.
 
 ## 6. Motion
 
-| Token | Value | Use |
-|---|---|---|
-| `--dur-fast` | 120ms | hover/focus color and border changes |
-| `--dur-enter` | 320ms | page enter |
-| `--ease` | `cubic-bezier(0.2, 0.7, 0.2, 1)` | the only curve |
-
-1. A route change fades the page in from 6px below, once. Nothing else animates
-   by itself.
-2. Hover changes color and border only. No lifts, scaling or bounce.
-3. The progress bar shows the real fraction of films looked up. The spinner is
-   the only looping animation, and it exists only while work is happening.
-4. Changing theme is instant; colors don't cross-fade.
-5. `prefers-reduced-motion: reduce` turns off every animation and transition.
-
-## 7. Checklist for any UI change
-
-- [ ] Uses only tokens from §4; no new hex in components.
-- [ ] Works in light **and** dark (check both before calling it done).
-- [ ] Mona Sans and JetBrains Mono only, each in its own role.
-- [ ] No horizontal scroll at 390px.
-- [ ] Charts: palette re-validated if a `--viz-s*` value changed; no overlapping
-      labels.
-- [ ] Keyboard: visible focus ring, logical tab order, ≥44px targets.
-- [ ] New results content goes in a tab or page, not onto the overview.
+- Route change: the page fades up 8px over 360ms.
+- Tabs: the accent bar slides over 380ms.
+- Hover: colour shifts over 200ms; list arrows nudge 4px.
+- Upload: the progress bar eases; the "Reading" label pulses.
+- `prefers-reduced-motion: reduce` zeroes all of it.

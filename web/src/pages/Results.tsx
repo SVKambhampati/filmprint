@@ -5,9 +5,10 @@ import { Link, navigate } from "../router.tsx";
 import { CATEGORIES, categoryBySlug, categoryOf } from "../content.ts";
 import { StatCard } from "../components/StatCard.tsx";
 import { Withheld } from "../components/Withheld.tsx";
+import { Tabs } from "../components/Tabs.tsx";
 
 export function Results({ analysis, path, onReset }: { analysis: Analysis | null; path: string; onReset: () => void }) {
-  // Anchors like /you/taste#taste-radius: scroll once the cards exist.
+  // Anchors like /you/taste#taste-radius: scroll once the entries exist.
   useEffect(() => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "start" });
     // On narrow screens the tab strip scrolls sideways; keep the current tab visible.
@@ -18,17 +19,23 @@ export function Results({ analysis, path, onReset }: { analysis: Analysis | null
 
   if (!analysis) {
     return (
-      <section className="container section narrow empty">
-        <p className="eyebrow">Your results</p>
-        <h1 className="h1">Nothing here yet.</h1>
-        <p className="lede">
-          Results live only in the tab that made them, so a reload or a new tab starts fresh. That's the privacy model
-          working: nothing about your ratings was saved anywhere.
-        </p>
-        <div className="actions">
-          <Link to="/start" className="btn btn-primary btn-lg">
-            Upload your export <span aria-hidden>→</span>
-          </Link>
+      <section className="wrap band">
+        <div className="split">
+          <div className="split-label">
+            <span className="eyebrow">Your results</span>
+          </div>
+          <div className="split-body">
+            <h1 className="h1">Nothing here yet.</h1>
+            <p className="lede">
+              Results live only in the tab that made them, so a reload or a new tab starts fresh. That's the privacy model
+              working: nothing about your ratings was saved anywhere.
+            </p>
+            <p className="gap-top">
+              <Link to="/start" className="btn">
+                Upload your export <span className="arrow" aria-hidden>→</span>
+              </Link>
+            </p>
+          </div>
         </div>
       </section>
     );
@@ -61,15 +68,13 @@ export function Results({ analysis, path, onReset }: { analysis: Analysis | null
   return (
     <>
       <section className="results-head">
-        <div className="container">
+        <div className="wrap">
+          <p className="eyebrow">Your filmprint</p>
           <div className="results-title">
-            <div>
-              <p className="eyebrow">Your filmprint</p>
-              <h1 className="h1">{profile.nRated.toLocaleString()} films, read closely.</h1>
-            </div>
+            <h1 className="h1">{profile.nRated.toLocaleString()} films, read closely.</h1>
             <button
               type="button"
-              className="btn"
+              className="btn btn-ghost btn-sm"
               onClick={() => {
                 onReset();
                 navigate("/start");
@@ -78,16 +83,16 @@ export function Results({ analysis, path, onReset }: { analysis: Analysis | null
               Start over
             </button>
           </div>
-          <dl className="kpis">
+          <dl className="tally">
             {counts.map(([n, label]) => (
-              <div key={label} className="kpi">
+              <div key={label}>
                 <dd>{n.toLocaleString()}</dd>
                 <dt>{label}</dt>
               </div>
             ))}
           </dl>
           {unmatched > 0 ? (
-            <p className="muted small">
+            <p className="unmatched">
               {unmatched.toLocaleString()} {unmatched === 1 ? "entry" : "entries"} didn't match a film; on real exports these
               are almost always TV series, which filmprint doesn't cover.
             </p>
@@ -95,30 +100,33 @@ export function Results({ analysis, path, onReset }: { analysis: Analysis | null
         </div>
       </section>
 
-      <nav className="tabs" aria-label="Result sections">
-        <div className="container tabs-row">
-          {tabs.map((t) => (
-            <Link key={t.to} to={t.to} className="tab" aria-current={t.current ? "page" : undefined}>
-              {t.label}
-              {t.n != null ? <span className="tab-n mono">{t.n}</span> : null}
-            </Link>
-          ))}
+      <div className="tabs">
+        <div className="wrap tabs-row">
+          <Tabs
+            label="Result sections"
+            items={tabs.map((t) => ({ to: t.to, current: t.current, label: <>{t.label}{t.n != null ? <span className="tab-n">{t.n}</span> : null}</> }))}
+          />
         </div>
-      </nav>
+      </div>
 
-      <div className="container section results-body">
+      <div className="wrap band">
         {tab === "" ? <Overview found={found} quiet={quiet} byCat={byCat} /> : null}
-        {cat ? <CategoryTab stats={byCat(cat.id)} quiet={quiet.filter((s) => s.def.category === cat.id)} label={cat.label} blurb={cat.blurb} /> : null}
+        {cat ? (
+          <CategoryTab stats={byCat(cat.id)} quiet={quiet.filter((s) => s.def.category === cat.id)} label={cat.label} blurb={cat.blurb} />
+        ) : null}
         {tab === "held" ? (
-          <div>
-            <div className="section-head">
-              <h2 className="h2">Not shown, and why.</h2>
-              <p className="lede">
-                A stat only appears when your export has enough data for it to be true. Here's what each held-back one
-                needed.
-              </p>
+          <div className="split">
+            <div className="split-label">
+              <span className="eyebrow">Not shown</span>
+              <span className="eyebrow">{heldCount} stats</span>
             </div>
-            <Withheld page={page} />
+            <div className="split-body">
+              <h2 className="h2">Held back, and why.</h2>
+              <p className="lede">A stat only appears when your export has enough data for it to be true. Here's what each one needed.</p>
+              <div className="gap-top">
+                <Withheld page={page} />
+              </div>
+            </div>
           </div>
         ) : null}
         {tab !== "" && !cat && tab !== "held" ? (
@@ -128,6 +136,22 @@ export function Results({ analysis, path, onReset }: { analysis: Analysis | null
         ) : null}
       </div>
     </>
+  );
+}
+
+function QuietList({ stats, showCategory }: { stats: ComposedStat[]; showCategory: boolean }) {
+  return (
+    <ul className="listing">
+      {stats.map((s) => (
+        <li key={s.def.id}>
+          <div className="row">
+            <span className="row-title">{s.title}</span>
+            <span className="row-side">{showCategory ? categoryOf(s.def.category).label : "No finding"}</span>
+            <span className="row-text">{s.copy}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -142,98 +166,91 @@ function Overview({
 }) {
   const top = found.slice(0, 3);
   return (
-    <>
-      <div className="section-head">
-        <h2 className="h2">Your strongest findings.</h2>
-        <p className="lede">The three things your export says most clearly. Everything else is one tab over.</p>
-      </div>
-      <div className="feature-list">
-        {top.map((s, i) => (
-          <StatCard key={s.def.id} stat={s} variant="feature" rank={i + 1} />
-        ))}
-      </div>
+    <div className="entries">
+      {top.map((s, i) => (
+        <StatCard key={s.def.id} stat={s} variant="feature" rank={i + 1} />
+      ))}
 
-      <div className="section-head section-head-row spaced">
-        <h2 className="h2">By category.</h2>
-      </div>
-      <div className="cat-grid">
-        {CATEGORIES.map((c) => {
-          const stats = byCat(c.id);
-          return (
-            <Link key={c.id} to={`/you/${c.slug}`} className="cat-card">
-              <div className="cat-card-top">
-                <h3>{c.label}</h3>
-                <span className="count mono">{stats.length}</span>
-              </div>
-              {stats.length > 0 ? (
-                <ul>
-                  {stats.slice(0, 4).map((s) => (
-                    <li key={s.def.id}>{s.title}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p>Nothing conclusive here for your library.</p>
-              )}
-              <span className="see-all">
-                Open <span aria-hidden>→</span>
-              </span>
-            </Link>
-          );
-        })}
+      <div className="split">
+        <div className="split-label">
+          <span className="eyebrow">By section</span>
+        </div>
+        <div className="split-body">
+          <h2 className="h2">Everything else, one tab over.</h2>
+          <ul className="listing gap-top">
+            {CATEGORIES.map((c, i) => {
+              const stats = byCat(c.id);
+              return (
+                <li key={c.id}>
+                  <Link to={`/you/${c.slug}`} className="row row-wide">
+                    <span className="row-title">{c.label}</span>
+                    <span className="row-text">
+                      {stats.length > 0 ? stats.slice(0, 3).map((s) => s.title).join(" · ") : "Nothing conclusive for your library."}
+                    </span>
+                    <span className="row-go" aria-hidden>
+                      {stats.length} →
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
 
       {quiet.length > 0 ? (
-        <>
-          <div className="section-head spaced">
+        <div className="split">
+          <div className="split-label">
+            <span className="eyebrow">No finding</span>
+            <span className="eyebrow">{quiet.length} stats</span>
+          </div>
+          <div className="split-body">
             <h2 className="h2">What your films didn't say.</h2>
-            <p className="lede">Stats with enough data that found nothing unusual. That's a finding too.</p>
+            <p className="lede">Enough data, nothing unusual. That's a finding too.</p>
+            <div className="gap-top">
+              <QuietList stats={quiet} showCategory />
+            </div>
           </div>
-          <div className="quiet-grid">
-            {quiet.map((s) => (
-              <div key={s.def.id} className="quiet-item">
-                <span className="tag">{categoryOf(s.def.category).label}</span>
-                <h3>{s.title}</h3>
-                <p>{s.copy}</p>
-              </div>
-            ))}
-          </div>
-        </>
+        </div>
       ) : null}
-    </>
+    </div>
   );
 }
 
 function CategoryTab({ stats, quiet, label, blurb }: { stats: ComposedStat[]; quiet: ComposedStat[]; label: string; blurb: string }) {
   return (
-    <>
-      <div className="section-head">
-        <h2 className="h2">{label}.</h2>
-        <p className="lede">{blurb}</p>
+    <div className="entries">
+      <div className="split">
+        <div className="split-label">
+          <span className="eyebrow">Section</span>
+          <span className="eyebrow">{stats.length} {stats.length === 1 ? "finding" : "findings"}</span>
+        </div>
+        <div className="split-body">
+          <h2 className="h2">{label}.</h2>
+          <p className="lede">{blurb}</p>
+          {stats.length === 0 ? (
+            <p className="empty-line gap-top">
+              Nothing conclusive in this section for your library.{" "}
+              <Link to="/you/held" className="link">
+                See what was held back
+              </Link>
+            </p>
+          ) : null}
+        </div>
       </div>
-      {stats.length === 0 ? (
-        <div className="empty-card">
-          <p>
-            Nothing conclusive in this category for your library. <Link to="/you/held">See what was held back →</Link>
-          </p>
-        </div>
-      ) : (
-        <div className="stat-grid">
-          {stats.map((s) => (
-            <StatCard key={s.def.id} stat={s} variant="compact" />
-          ))}
-        </div>
-      )}
+      {stats.map((s) => (
+        <StatCard key={s.def.id} stat={s} variant="compact" />
+      ))}
       {quiet.length > 0 ? (
-        <div className="quiet-grid spaced">
-          {quiet.map((s) => (
-            <div key={s.def.id} className="quiet-item">
-              <span className="tag">No finding</span>
-              <h3>{s.title}</h3>
-              <p>{s.copy}</p>
-            </div>
-          ))}
+        <div className="split">
+          <div className="split-label">
+            <span className="eyebrow">No finding</span>
+          </div>
+          <div className="split-body">
+            <QuietList stats={quiet} showCategory={false} />
+          </div>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }

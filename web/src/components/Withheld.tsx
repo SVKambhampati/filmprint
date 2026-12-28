@@ -13,7 +13,7 @@ export function Withheld({ page }: { page: Page }) {
   if (total === 0) return null;
 
   return (
-    <div className="table-card">
+    <div className="table-scroll">
       <table className="held-table">
         <thead>
           <tr>

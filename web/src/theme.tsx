@@ -37,31 +37,23 @@ export function useTheme(): [ThemePref, (p: ThemePref) => void] {
   return [pref, setPref];
 }
 
+const ORDER: ThemePref[] = ["system", "light", "dark"];
+const ICONS: Record<ThemePref, string> = {
+  light: "M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14-1.41-1.41M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
+  system: "M12 3a9 9 0 1 0 0 18V3Z M12 3a9 9 0 0 1 0 18",
+  dark: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z",
+};
+const NAMES: Record<ThemePref, string> = { system: "Theme: match system", light: "Theme: light", dark: "Theme: dark" };
+
+/** One button that cycles system → light → dark; its icon and label say which is on. */
 export function ThemeToggle() {
   const [pref, setPref] = useTheme();
-  const opts: { value: ThemePref; label: string; icon: string }[] = [
-    { value: "light", label: "Light theme", icon: "M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14-1.41-1.41M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" },
-    { value: "system", label: "Match system theme", icon: "M3 5h18v11H3zM8 20h8m-4-4v4" },
-    { value: "dark", label: "Dark theme", icon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" },
-  ];
+  const next = ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]!;
   return (
-    <div className="seg seg-icons" role="radiogroup" aria-label="Theme">
-      {opts.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={pref === o.value}
-          aria-label={o.label}
-          title={o.label}
-          className="seg-btn"
-          onClick={() => setPref(o.value)}
-        >
-          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d={o.icon} />
-          </svg>
-        </button>
-      ))}
-    </div>
+    <button type="button" className="theme-btn" aria-label={`${NAMES[pref]}. Switch to ${next}.`} title={NAMES[pref]} onClick={() => setPref(next)}>
+      <svg viewBox="0 0 24 24" aria-hidden>
+        <path d={ICONS[pref]} />
+      </svg>
+    </button>
   );
 }

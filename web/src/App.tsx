@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { analyze, readDrop, type Analysis, type ExportFiles } from "./lib/analyze.ts";
 import { Link, navigate, useLocation } from "./router.tsx";
 import { ThemeToggle } from "./theme.tsx";
+import { Tabs } from "./components/Tabs.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Start } from "./pages/Start.tsx";
 import { Catalog } from "./pages/Catalog.tsx";
@@ -103,43 +104,33 @@ export function App() {
 function Logo() {
   return (
     <Link to="/" className="brand" aria-label="filmprint home">
-      <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden className="brand-mark">
-        <rect x="1" y="1" width="26" height="26" rx="7" fill="currentColor" />
-        <rect x="7" y="14" width="3" height="7" rx="1" fill="var(--bg)" />
-        <rect x="12.5" y="8" width="3" height="13" rx="1" fill="var(--bg)" />
-        <rect x="18" y="11" width="3" height="10" rx="1" fill="var(--accent)" />
+      <svg viewBox="0 0 22 16" width="22" height="16" aria-hidden>
+        <rect x="0.75" y="0.75" width="20.5" height="14.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <rect x="6" y="4" width="10" height="8" rx="1" fill="currentColor" />
+        <path d="M3 3.5v1.5M3 7.25v1.5M3 11v1.5M19 3.5v1.5M19 7.25v1.5M19 11v1.5" stroke="currentColor" strokeWidth="1.5" />
       </svg>
-      <span>filmprint</span>
+      filmprint
     </Link>
   );
 }
 
 function Header({ path, hasResults }: { path: string; hasResults: boolean }) {
   const nav = [
-    { to: "/stats", label: "Stats" },
+    { to: "/stats", label: "The stats" },
     { to: "/privacy", label: "Privacy" },
+    ...(hasResults ? [{ to: "/you", label: "Your results" }] : []),
   ];
+  const current = (to: string) => (to === "/you" ? path.startsWith("/you") : path === to);
   return (
     <header className="site-header">
-      <div className="container header-row">
+      <div className="wrap header-row">
         <Logo />
-        <nav aria-label="Main" className="main-nav">
-          {nav.map((n) => (
-            <Link key={n.to} to={n.to} className="nav-link" aria-current={path === n.to ? "page" : undefined}>
-              {n.label}
-            </Link>
-          ))}
-          {hasResults ? (
-            <Link to="/you" className="nav-link" aria-current={path.startsWith("/you") ? "page" : undefined}>
-              Your results
-            </Link>
-          ) : null}
-        </nav>
         <div className="header-actions">
+          <Tabs label="Main" items={nav.map((n) => ({ to: n.to, label: n.label, current: current(n.to) }))} />
           <ThemeToggle />
-          <MobileMenu path={path} nav={hasResults ? [...nav, { to: "/you", label: "Your results" }] : nav} />
-          <Link to="/start" className="btn btn-primary btn-sm">
-            {hasResults ? "New upload" : "Upload export"}
+          <MobileMenu path={path} nav={nav} current={current} />
+          <Link to="/start" className="btn btn-sm">
+            {hasResults ? "New upload" : "Upload"}
           </Link>
         </div>
       </div>
@@ -147,28 +138,26 @@ function Header({ path, hasResults }: { path: string; hasResults: boolean }) {
   );
 }
 
-/** Below 640px the nav and theme switch move into this menu. */
-function MobileMenu({ nav, path }: { nav: { to: string; label: string }[]; path: string }) {
+/** Below 720px the nav and theme switch move into this menu. */
+function MobileMenu({ nav, path, current }: { nav: { to: string; label: string }[]; path: string; current: (to: string) => boolean }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.open = false;
   }, [path]);
   return (
     <details className="mobile-menu" ref={ref}>
-      <summary aria-label="Menu">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
-      </summary>
+      <summary>Menu</summary>
       <div className="mobile-panel">
-        <Link to="/">Home</Link>
+        <Link to="/" aria-current={path === "/" ? "page" : undefined}>
+          Home
+        </Link>
         {nav.map((n) => (
-          <Link key={n.to} to={n.to} aria-current={path === n.to ? "page" : undefined}>
+          <Link key={n.to} to={n.to} aria-current={current(n.to) ? "page" : undefined}>
             {n.label}
           </Link>
         ))}
         <div className="mobile-theme">
-          <span className="mono muted">Theme</span>
+          <span className="eyebrow">Theme</span>
           <ThemeToggle />
         </div>
       </div>
@@ -179,26 +168,18 @@ function MobileMenu({ nav, path }: { nav: { to: string; label: string }[]; path:
 function Footer() {
   return (
     <footer className="site-footer">
-      <div className="container">
-        <div className="footer-grid">
-          <div className="footer-brand">
-            <Logo />
-            <p>Stats about what your Letterboxd history says about you. Free, no account, and your ratings never leave your browser.</p>
-          </div>
-          <div>
-            <h2>Product</h2>
+      <div className="wrap">
+        <div className="footer-top">
+          <Logo />
+          <p>A close reading of your Letterboxd export. Free, no account, and your ratings never leave your browser.</p>
+          <div className="footer-col">
+            <span className="eyebrow">Site</span>
             <Link to="/start">Upload your export</Link>
-            <Link to="/stats">All stats</Link>
-            <Link to="/you">Your results</Link>
+            <Link to="/stats">The stats</Link>
+            <Link to="/privacy">Privacy</Link>
           </div>
-          <div>
-            <h2>About</h2>
-            <Link to="/privacy">Privacy &amp; data</Link>
-            <Link to="/#how">How it works</Link>
-            <Link to="/#faq">FAQ</Link>
-          </div>
-          <div>
-            <h2>Data</h2>
+          <div className="footer-col">
+            <span className="eyebrow">Sources</span>
             <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">
               TMDB
             </a>
@@ -217,14 +198,20 @@ function Footer() {
 
 function NotFound() {
   return (
-    <section className="container section narrow">
-      <p className="eyebrow">404</p>
-      <h1 className="h1">This page isn't here.</h1>
-      <p className="lede">The link may be old, or mistyped.</p>
-      <div className="actions">
-        <Link to="/" className="btn btn-primary">
-          Go home
-        </Link>
+    <section className="wrap band">
+      <div className="split">
+        <div className="split-label">
+          <span className="eyebrow">404</span>
+        </div>
+        <div className="split-body">
+          <h1 className="h1">This page isn't here.</h1>
+          <p className="lede">The link may be old, or mistyped.</p>
+          <p style={{ marginTop: 28 }}>
+            <Link to="/" className="btn">
+              Go home
+            </Link>
+          </p>
+        </div>
       </div>
     </section>
   );

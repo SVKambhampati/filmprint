@@ -1,5 +1,6 @@
 import type { Analysis } from "../lib/analyze.ts";
 import { Link } from "../router.tsx";
+import { Tabs } from "../components/Tabs.tsx";
 import { BLURBS, CATEGORIES, STATS, categoryBySlug, categoryOf, needs } from "../content.ts";
 
 /** Where a stat stands for this visitor, if they've uploaded. */
@@ -18,66 +19,73 @@ export function Catalog({ analysis, query }: { analysis: Analysis | null; query:
   const shown = active ? STATS.filter((s) => s.category === active.id) : STATS;
 
   return (
-    <section className="container section">
-      <div className="page-head">
-        <p className="eyebrow">The stats</p>
-        <h1 className="h1">{STATS.length} ways to read a library.</h1>
-        <p className="lede">
-          Each one is a relationship, not a total: rating against runtime, you against the crowd, what you rewatch
-          against what you seek out. A stat only appears when your export has enough data for it to be true.
-        </p>
-      </div>
-
-      <nav className="chips" aria-label="Filter by category">
-        <Link to="/stats" className="chip" aria-current={!active ? "page" : undefined}>
-          All <span className="mono">{STATS.length}</span>
-        </Link>
-        {CATEGORIES.map((c) => (
-          <Link key={c.id} to={`/stats?c=${c.slug}`} className="chip" aria-current={active?.id === c.id ? "page" : undefined}>
-            {c.label} <span className="mono">{STATS.filter((s) => s.category === c.id).length}</span>
-          </Link>
-        ))}
-      </nav>
-
-      {active ? <p className="cat-blurb">{active.blurb}</p> : null}
-
-      <div className="catalog-grid">
-        {shown.map((s) => {
-          const status = statusFor(s.id, analysis);
-          const cat = categoryOf(s.category);
-          const body = (
-            <>
-              <div className="catalog-top">
-                <span className="tag">{cat.label}</span>
-                {status ? <span className={`status status-${status.kind}`}>{status.label}</span> : null}
-              </div>
-              <h2 className="card-title">{s.name}</h2>
-              <p>{BLURBS[s.id]}</p>
-              <p className="needs mono">Needs {needs(s)}</p>
-            </>
-          );
-          return status?.kind === "in" ? (
-            <Link key={s.id} to={`/you/${cat.slug}#${s.id}`} className="catalog-card is-link">
-              {body}
-            </Link>
-          ) : (
-            <article key={s.id} className="catalog-card" data-soon={s.blocked ? "" : undefined}>
-              {body}
-            </article>
-          );
-        })}
-      </div>
-
-      {!analysis ? (
-        <div className="inline-cta">
-          <p>
-            <b>See which of these your library unlocks.</b> It takes about a minute.
-          </p>
-          <Link to="/start" className="btn btn-primary">
-            Upload your export <span aria-hidden>→</span>
-          </Link>
+    <section className="wrap band">
+      <div className="split">
+        <div className="split-label">
+          <span className="eyebrow">The stats</span>
+          <span className="eyebrow">{STATS.length} in all</span>
         </div>
-      ) : null}
+        <div className="split-body">
+          <h1 className="h1">{STATS.length} ways to read a library.</h1>
+          <p className="lede">
+            Each is a relationship, not a total: rating against runtime, you against the crowd, what you rewatch against
+            what you seek out. A stat only appears when your export has enough data for it to be true.
+          </p>
+
+          <Tabs
+            label="Filter by category"
+            className="filters"
+            items={[
+              { to: "/stats", label: <>All <span className="mono">{STATS.length}</span></>, current: !active },
+              ...CATEGORIES.map((c) => ({
+                to: `/stats?c=${c.slug}`,
+                label: <>{c.label} <span className="mono">{STATS.filter((s) => s.category === c.id).length}</span></>,
+                current: active?.id === c.id,
+              })),
+            ]}
+          />
+
+          <ul className="listing gap-top">
+            {shown.map((s, i) => {
+              const status = statusFor(s.id, analysis);
+              const cat = categoryOf(s.category);
+              const body = (
+                <>
+                  <span className="row-title">{s.name}</span>
+                  <span className="row-text">{BLURBS[s.id]}</span>
+                  <span className="row-sub">
+                    {active ? "" : `${cat.label} · `}needs {needs(s)}
+                  </span>
+                  <span className="row-side">
+                    {status ? <span className={`status status-${status.kind}`}>{status.label}</span> : null}
+                    {status?.kind === "in" ? <span aria-hidden> →</span> : null}
+                  </span>
+                </>
+              );
+              return (
+                <li key={s.id} data-soon={s.blocked ? "" : undefined}>
+                  {status?.kind === "in" ? (
+                    <Link to={`/you/${cat.slug}#${s.id}`} className="row row-wide">
+                      {body}
+                    </Link>
+                  ) : (
+                    <div className="row row-wide">{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          {!analysis ? (
+            <div className="cta-line">
+              <p>See which of these your library unlocks.</p>
+              <Link to="/start" className="btn">
+                Upload your export <span className="arrow" aria-hidden>→</span>
+              </Link>
+            </div>
+          ) : null}
+        </div>
+      </div>
     </section>
   );
 }
