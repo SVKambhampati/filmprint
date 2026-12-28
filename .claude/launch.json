@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "filmprint", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5273 }
+    { "name": "filmprint", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5273 },
+    { "name": "filmprint-prod", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 8080 }
   ]
 }

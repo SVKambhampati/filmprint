@@ -119,3 +119,19 @@ export async function resolveOne(
     return null;
   }
 }
+
+/** Fetch and store one collection's part list, for the completionist stat. */
+export async function fetchCollection(id: number, client: TmdbClient, store: Store): Promise<void> {
+  const c = await client.collection(id);
+  store.transaction(() =>
+    store.upsertCollection({
+      id,
+      name: c.name ?? `Collection ${id}`,
+      parts: (c.parts ?? []).map((p) => ({
+        id: p.id,
+        title: p.title ?? "",
+        releaseDate: p.release_date && p.release_date.length > 0 ? p.release_date : null,
+      })),
+    }),
+  );
+}

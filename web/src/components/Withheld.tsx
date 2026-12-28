@@ -1,9 +1,10 @@
 import type { Page } from "../../../src/stats/compose.ts";
+import { metricLabel } from "../content.ts";
 
 /**
  * Everything the page decided not to show, and why.
  *
- * Collapsed rather than hidden. A user who wonders why they did not get a stat
+ * Its own tab rather than hidden. A user who wonders why they did not get a stat
  * their friend got deserves an answer, and "you have 21 watchlist films, this
  * needs 25" is a better answer than silence.
  */
@@ -12,9 +13,14 @@ export function Withheld({ page }: { page: Page }) {
   if (total === 0) return null;
 
   return (
-    <details className="withheld">
-      <summary>{total} stats not shown — why</summary>
-      <table>
+    <div className="table-card">
+      <table className="held-table">
+        <thead>
+          <tr>
+            <th scope="col">Stat</th>
+            <th scope="col">Why it's not shown</th>
+          </tr>
+        </thead>
         <tbody>
           {page.gated.map((g) => (
             <tr key={g.def.id}>
@@ -22,7 +28,7 @@ export function Withheld({ page }: { page: Page }) {
               <td>
                 needs{" "}
                 {g.missing
-                  .map((m) => `${m.min} ${labelFor(m.metric)} (you have ${m.have})`)
+                  .map((m) => `${m.min} ${metricLabel(m.metric)} (you have ${m.have})`)
                   .join(", ")}
               </td>
             </tr>
@@ -41,27 +47,6 @@ export function Withheld({ page }: { page: Page }) {
           ))}
         </tbody>
       </table>
-    </details>
+    </div>
   );
-}
-
-const LABELS: Record<string, string> = {
-  nRated: "rated films",
-  nWatched: "watched films",
-  nDiary: "diary entries",
-  nCleanDated: "reliably dated entries",
-  nWatchlist: "watchlist films",
-  nWatchlistReleased: "released watchlist films",
-  nRewatchEntries: "logged rewatches",
-  nPairedRewatch: "films watched and rewatched",
-  nReviews: "reviews",
-  nTaggedEntries: "tagged entries",
-  nRatedWithCrowd: "films with comparable crowd votes",
-  nDistinctFilms: "distinct films",
-  nYearsWithData: "years of data",
-  nCollectionsEntered: "franchises entered",
-};
-
-function labelFor(metric: string): string {
-  return LABELS[metric] ?? metric;
 }

@@ -1,213 +1,231 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { analyze, readDrop, type Analysis } from "./lib/analyze.ts";
-import { StatCard } from "./components/StatCard.tsx";
-import { Withheld } from "./components/Withheld.tsx";
+import { analyze, readDrop, type Analysis, type ExportFiles } from "./lib/analyze.ts";
+import { Link, navigate, useLocation } from "./router.tsx";
+import { ThemeToggle } from "./theme.tsx";
+import { Home } from "./pages/Home.tsx";
+import { Start } from "./pages/Start.tsx";
+import { Catalog } from "./pages/Catalog.tsx";
+import { Results } from "./pages/Results.tsx";
+import { Privacy } from "./pages/Privacy.tsx";
 
-type State =
+export type RunState =
   | { kind: "idle" }
-  | { kind: "working"; note: string }
-  | { kind: "done"; analysis: Analysis }
+  | { kind: "working"; note: string; pct?: number }
   | { kind: "error"; message: string };
 
-export function App() {
-  const [state, setState] = useState<State>({ kind: "idle" });
-  const [over, setOver] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+const TITLES: Record<string, string> = {
+  "/": "filmprint: see what your films say about you",
+  "/start": "Upload your export · filmprint",
+  "/stats": "The stats · filmprint",
+  "/privacy": "Privacy · filmprint",
+};
 
-  const runFiles = useCallback(async (parsed: Awaited<ReturnType<typeof readDrop>>) => {
-    setState({ kind: "working", note: "Looking up films" });
-    const analysis = await analyze(parsed);
-    setState({ kind: "done", analysis });
+export function App() {
+  const { path, query } = useLocation();
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [run, setRun] = useState<RunState>({ kind: "idle" });
+
+  const runFiles = useCallback(async (parsed: ExportFiles) => {
+    // New films are fetched from TMDB on first sight, so a large first upload can
+    // take a minute or two; the bar shows the real fraction done.
+    const result = await analyze(parsed, (done, total) =>
+      setRun({ kind: "working", note: `${done.toLocaleString()} of ${total.toLocaleString()} films looked up`, pct: done / total }),
+    );
+    setAnalysis(result);
+    setRun({ kind: "idle" });
+    navigate("/you");
   }, []);
 
+  const upload = useCallback(
+    async (files: File[]) => {
+      try {
+        setRun({ kind: "working", note: "Reading your export" });
+        const parsed = await readDrop(files);
+        if (Object.keys(parsed).length === 0) {
+          throw new Error("That didn't contain any Letterboxd CSVs. Drop the zip you downloaded, or the ratings.csv inside it.");
+        }
+        await runFiles(parsed);
+      } catch (err) {
+        setRun({ kind: "error", message: (err as Error).message });
+      }
+    },
+    [runFiles],
+  );
+
   /**
-   * Dev affordance: `?demo` loads CSVs from web/public/demo so the layout can be
-   * iterated on without dragging a file every reload. That directory is
-   * gitignored — it holds a real person's viewing history.
+   * Dev affordance: `/start?demo` loads CSVs from web/public/demo so the layout
+   * can be iterated on without dragging a file every reload. That directory is
+   * gitignored: it holds a real person's viewing history.
    */
   useEffect(() => {
-    if (!import.meta.env.DEV || !new URLSearchParams(location.search).has("demo")) return;
+    if (!import.meta.env.DEV || !query.has("demo")) return;
     void (async () => {
       try {
-        setState({ kind: "working", note: "Loading demo export" });
-        const names = ["diary", "ratings", "watched", "watchlist", "reviews"] as const;
+        setRun({ kind: "working", note: "Loading demo export" });
         const parsed: Record<string, string> = {};
-        for (const n of names) {
+        for (const n of ["diary", "ratings", "watched", "watchlist", "reviews"]) {
           const res = await fetch(`/demo/${n}.csv`);
           if (res.ok) parsed[n] = await res.text();
         }
         await runFiles(parsed);
       } catch (err) {
-        setState({ kind: "error", message: (err as Error).message });
+        setRun({ kind: "error", message: (err as Error).message });
       }
     })();
   }, [runFiles]);
 
-  const run = useCallback(async (files: File[]) => {
-    try {
-      setState({ kind: "working", note: "Reading your export" });
-      const parsed = await readDrop(files);
-      if (Object.keys(parsed).length === 0) {
-        throw new Error(
-          "That didn't contain any Letterboxd CSVs. Drop the zip you downloaded, or the ratings.csv inside it.",
-        );
-      }
-      setState({ kind: "working", note: "Looking up films" });
-      const analysis = await analyze(parsed);
-      setState({ kind: "done", analysis });
-    } catch (err) {
-      setState({ kind: "error", message: (err as Error).message });
-    }
-  }, []);
+  useEffect(() => {
+    document.title = path.startsWith("/you") ? "Your filmprint" : (TITLES[path] ?? "Not found · filmprint");
+  }, [path]);
 
-  return (
-    <div className="wrap">
-      <header className="masthead">
-        <h1 className="logo">
-          film<em>print</em>
-        </h1>
-        <p className="tagline">
-          Letterboxd counts what you watched. This is about what it says about you.
-        </p>
-        <p className="privacy">Your ratings never leave this browser</p>
-      </header>
-
-      {state.kind === "idle" || state.kind === "error" ? (
-        <>
-          <button
-            type="button"
-            className="drop"
-            data-over={over}
-            onClick={() => input.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setOver(true);
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setOver(false);
-              void run([...e.dataTransfer.files]);
-            }}
-          >
-            <div className="drop-head">Drop your Letterboxd export</div>
-            <div className="drop-sub">the .zip, or the CSVs inside it — click to browse</div>
-          </button>
-          <input
-            ref={input}
-            type="file"
-            accept=".zip,.csv"
-            multiple
-            hidden
-            onChange={(e) => void run([...(e.target.files ?? [])])}
-          />
-
-          <ol className="steps">
-            <li>
-              <b>1.</b> Letterboxd → Settings → Data → Export Your Data
-            </li>
-            <li>
-              <b>2.</b> Drop the zip above. Nothing is uploaded except the film titles, so we can look
-              up who directed them.
-            </li>
-          </ol>
-
-          {state.kind === "error" ? <p className="error">{state.message}</p> : null}
-        </>
-      ) : null}
-
-      {state.kind === "working" ? (
-        <div className="working">
-          {state.note}
-          <div className="bar">
-            <i />
-          </div>
-        </div>
-      ) : null}
-
-      {state.kind === "done" ? <Report analysis={state.analysis} onReset={() => setState({ kind: "idle" })} /> : null}
-
-      <footer>
-        <p>
-          This product uses the TMDB API but is not endorsed or certified by TMDB. Not affiliated with
-          Letterboxd.
-        </p>
-      </footer>
-    </div>
-  );
-}
-
-function Report({ analysis, onReset }: { analysis: Analysis; onReset: () => void }) {
-  const { page, summary, profile, matched, requested } = analysis;
-  const unmatched = requested - matched;
-
-  // Three tiers instead of nineteen equal boxes. The old page was 8.6 screens of
-  // uniformly-weighted cards with a 5x height spread, which is what made it read
-  // as janky: no hierarchy, so nothing looked important.
-  const withFinding = [...page.hero, ...page.secondary].filter((s) => s.finding !== "none");
-  const features = withFinding.slice(0, 3);
-  const compact = withFinding.slice(3);
-  const quiet = [...page.hero, ...page.secondary].filter((s) => s.finding === "none");
+  let page;
+  if (path === "/") page = <Home hasResults={analysis != null} />;
+  else if (path === "/start") page = <Start run={run} onFiles={upload} />;
+  else if (path === "/stats") page = <Catalog analysis={analysis} query={query} />;
+  else if (path === "/you" || path.startsWith("/you/")) page = <Results analysis={analysis} path={path} onReset={() => setAnalysis(null)} />;
+  else if (path === "/privacy") page = <Privacy />;
+  else page = <NotFound />;
 
   return (
     <>
-      <div className="audit">
-        <div>
-          <b>{profile.nRated.toLocaleString()}</b> films rated
-        </div>
-        <div>
-          <b>{matched.toLocaleString()}</b> of {requested.toLocaleString()} matched
-          {unmatched > 0 ? <> · {unmatched} unmatched, almost all TV</> : null}
-        </div>
-        <div>
-          <b>{summary.audit.cleanDatedCount.toLocaleString()}</b> reliably dated entries
-        </div>
-        {summary.reviews.length > 0 ? (
-          <div>
-            <b>{summary.reviews.length.toLocaleString()}</b> reviews
-          </div>
-        ) : null}
-      </div>
-
-      {/* Tier 1: the three strongest findings, full width, chart at size. */}
-      <section className="features">
-        {features.map((s, i) => (
-          <StatCard key={s.def.id} stat={s} variant="feature" rank={i + 1} />
-        ))}
-      </section>
-
-      {/* Tier 2: everything else that found something, compact and equal-height. */}
-      {compact.length > 0 ? (
-        <>
-          <p className="section-label">More about you</p>
-          <div className="compact-grid">
-            {compact.map((s) => (
-              <StatCard key={s.def.id} stat={s} variant="compact" />
-            ))}
-          </div>
-        </>
-      ) : null}
-
-      {/* Tier 3: real findings that happen to be absences. Demoted, never hidden. */}
-      {quiet.length > 0 ? (
-        <details className="quiet">
-          <summary>{quiet.length} things your films did NOT say</summary>
-          <div className="quiet-list">
-            {quiet.map((s) => (
-              <div key={s.def.id}>
-                <b>{s.title}</b>
-                <p>{s.copy}</p>
-              </div>
-            ))}
-          </div>
-        </details>
-      ) : null}
-
-      <Withheld page={page} />
-
-      <button type="button" className="reset" onClick={onReset}>
-        Start over
-      </button>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <Header path={path} hasResults={analysis != null} />
+      <main id="main" key={path.startsWith("/you") ? "/you" : path} className="page">
+        {page}
+      </main>
+      <Footer />
     </>
+  );
+}
+
+function Logo() {
+  return (
+    <Link to="/" className="brand" aria-label="filmprint home">
+      <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden className="brand-mark">
+        <rect x="1" y="1" width="26" height="26" rx="7" fill="currentColor" />
+        <rect x="7" y="14" width="3" height="7" rx="1" fill="var(--bg)" />
+        <rect x="12.5" y="8" width="3" height="13" rx="1" fill="var(--bg)" />
+        <rect x="18" y="11" width="3" height="10" rx="1" fill="var(--accent)" />
+      </svg>
+      <span>filmprint</span>
+    </Link>
+  );
+}
+
+function Header({ path, hasResults }: { path: string; hasResults: boolean }) {
+  const nav = [
+    { to: "/stats", label: "Stats" },
+    { to: "/privacy", label: "Privacy" },
+  ];
+  return (
+    <header className="site-header">
+      <div className="container header-row">
+        <Logo />
+        <nav aria-label="Main" className="main-nav">
+          {nav.map((n) => (
+            <Link key={n.to} to={n.to} className="nav-link" aria-current={path === n.to ? "page" : undefined}>
+              {n.label}
+            </Link>
+          ))}
+          {hasResults ? (
+            <Link to="/you" className="nav-link" aria-current={path.startsWith("/you") ? "page" : undefined}>
+              Your results
+            </Link>
+          ) : null}
+        </nav>
+        <div className="header-actions">
+          <ThemeToggle />
+          <MobileMenu path={path} nav={hasResults ? [...nav, { to: "/you", label: "Your results" }] : nav} />
+          <Link to="/start" className="btn btn-primary btn-sm">
+            {hasResults ? "New upload" : "Upload export"}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** Below 640px the nav and theme switch move into this menu. */
+function MobileMenu({ nav, path }: { nav: { to: string; label: string }[]; path: string }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.open = false;
+  }, [path]);
+  return (
+    <details className="mobile-menu" ref={ref}>
+      <summary aria-label="Menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </summary>
+      <div className="mobile-panel">
+        <Link to="/">Home</Link>
+        {nav.map((n) => (
+          <Link key={n.to} to={n.to} aria-current={path === n.to ? "page" : undefined}>
+            {n.label}
+          </Link>
+        ))}
+        <div className="mobile-theme">
+          <span className="mono muted">Theme</span>
+          <ThemeToggle />
+        </div>
+      </div>
+    </details>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="site-footer">
+      <div className="container">
+        <div className="footer-grid">
+          <div className="footer-brand">
+            <Logo />
+            <p>Stats about what your Letterboxd history says about you. Free, no account, and your ratings never leave your browser.</p>
+          </div>
+          <div>
+            <h2>Product</h2>
+            <Link to="/start">Upload your export</Link>
+            <Link to="/stats">All stats</Link>
+            <Link to="/you">Your results</Link>
+          </div>
+          <div>
+            <h2>About</h2>
+            <Link to="/privacy">Privacy &amp; data</Link>
+            <Link to="/#how">How it works</Link>
+            <Link to="/#faq">FAQ</Link>
+          </div>
+          <div>
+            <h2>Data</h2>
+            <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">
+              TMDB
+            </a>
+            <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noreferrer">
+              Letterboxd export
+            </a>
+          </div>
+        </div>
+        <p className="footer-legal">
+          This product uses the TMDB API but is not endorsed or certified by TMDB. Not affiliated with Letterboxd.
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+function NotFound() {
+  return (
+    <section className="container section narrow">
+      <p className="eyebrow">404</p>
+      <h1 className="h1">This page isn't here.</h1>
+      <p className="lede">The link may be old, or mistyped.</p>
+      <div className="actions">
+        <Link to="/" className="btn btn-primary">
+          Go home
+        </Link>
+      </div>
+    </section>
   );
 }

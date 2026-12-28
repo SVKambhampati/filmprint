@@ -16,7 +16,7 @@ import { TmdbClient, mapLimit } from "../tmdb/client.ts";
 import { Store } from "../store/db.ts";
 import { normalizeExport, allFilms } from "../hygiene/normalize.ts";
 import { GATES } from "../hygiene/thresholds.ts";
-import { emptyStats, resolveOne, type ResolveInput } from "./resolve.ts";
+import { emptyStats, fetchCollection, resolveOne, type ResolveInput } from "./resolve.ts";
 
 const DB_PATH = process.env.FILMPRINT_DB ?? "data/filmprint.db";
 
@@ -156,18 +156,7 @@ async function main(): Promise<void> {
     let cErrors = 0;
     await mapLimit(collectionIds, 8, async (id) => {
       try {
-        const c = await client.collection(id);
-        store.transaction(() =>
-          store.upsertCollection({
-            id,
-            name: c.name ?? `Collection ${id}`,
-            parts: (c.parts ?? []).map((p) => ({
-              id: p.id,
-              title: p.title ?? "",
-              releaseDate: p.release_date && p.release_date.length > 0 ? p.release_date : null,
-            })),
-          }),
-        );
+        await fetchCollection(id, client, store);
       } catch {
         cErrors++;
       }

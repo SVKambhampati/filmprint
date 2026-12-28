@@ -41,9 +41,17 @@ test("only film identifiers are read — anything else in the body is ignored", 
   // or echoed. The parser reads filmKeys and nothing else, which is where the
   // privacy claim is actually enforced.
   const req = parseRequest({ filmKeys: ["boxd:jUk4"], ratings: [5, 4, 3], userId: "someone" });
-  assert.deepEqual(req, { filmKeys: ["boxd:jUk4"] });
+  assert.deepEqual(req, { filmKeys: ["boxd:jUk4"], titles: {} });
   assert.ok(!("ratings" in req));
   assert.ok(!("userId" in req));
+});
+
+test("titles are kept only for requested keys and only as (name, year)", () => {
+  const req = parseRequest({
+    filmKeys: ["boxd:jUk4", "boxd:h4cS"],
+    titles: { "boxd:jUk4": ["Dune", 2021, 5], "boxd:h4cS": [42, 2000], "boxd:zzzz": ["Other", 1999] },
+  });
+  assert.deepEqual(req.titles, { "boxd:jUk4": { name: "Dune", year: 2021 } });
 });
 
 test("both film key shapes validate", () => {

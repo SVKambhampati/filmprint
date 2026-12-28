@@ -1,37 +1,39 @@
 /**
- * Chart tokens for filmprint's dark surface.
+ * Chart tokens. Every value is a CSS variable defined per theme in styles.css, so
+ * charts follow light/dark without re-rendering (SVG presentation attributes
+ * resolve var() in every current engine).
  *
- * The categorical slots are VALIDATED, not chosen by eye:
- *   node scripts/validate_palette.js "#c98500,#3987e5,#d55181" --mode dark \
- *     --surface "#171615" --pairs all
- *   → all checks pass. Worst all-pairs CVD ΔE 8.7 (tritan), normal-vision 19.3,
- *     all three inside the dark lightness band and ≥3:1 on the card surface.
- *
- * Note the brand gold (#d8a24a) is deliberately NOT a data color: it measures
- * L 0.747, outside the dark band, and failed validation. It stays on chrome —
- * the logo, links, section rules — while data marks use the darker amber step.
- * A brand color earns its way onto a chart or it doesn't get on.
+ * The categorical slots are VALIDATED per theme, not chosen by eye
+ * (dataviz validate_palette.js, --pairs all):
+ *   light  "#2160e8,#e8590c,#11916b" on #ffffff → all pass; worst CVD ΔE 9.8
+ *   dark   "#4f86f7,#ec7a3a,#21a9a9" on #171717 → all pass; worst CVD ΔE 14.4
+ * Change a hex in styles.css and the validator must be re-run. See DESIGN.md §4.
  */
 
+const v = (name: string) => `var(--viz-${name})`;
+
 export const VIZ = {
-  surface: "#171615",
-  ink: "#f2efe9",
-  inkSecondary: "#c3c2b7",
-  inkMuted: "#898781",
-  grid: "#2c2c2a",
-  axis: "#383835",
+  surface: v("surface"),
+  ink: v("ink"),
+  inkSecondary: v("ink-2"),
+  inkMuted: v("ink-3"),
+  grid: v("grid"),
+  axis: v("axis"),
 
-  /** Categorical slots, in fixed order. Never cycled — a 4th series folds to Other. */
-  series: ["#c98500", "#3987e5", "#d55181"] as const,
+  /** Categorical slots, in fixed order: blue, orange, teal. Never cycled. */
+  series: [v("s0"), v("s1"), v("s2")] as const,
 
-  /** Diverging: warm/cool poles with a neutral midpoint, for lift around zero. */
-  diverging: { positive: "#c98500", midpoint: "#383835", negative: "#3987e5" },
+  /** Diverging: orange/blue poles through a neutral midpoint. */
+  diverging: { positive: v("s1"), midpoint: v("mid"), negative: v("s0") },
 
-  /** Sequential amber, low→high, for magnitude (heatmap cells, map fills). */
-  sequential: ["#241f16", "#3f3319", "#5d481a", "#7d5f16", "#9d720b", "#c98500"] as const,
+  /** Sequential blue, low→high, in discrete steps. */
+  sequential: [v("q0"), v("q1"), v("q2"), v("q3"), v("q4"), v("q5")] as const,
+
+  /** A single series where no mark is singled out. */
+  neutral: v("neutral"),
 
   /** De-emphasised mark, for context data that is not the point of the chart. */
-  ghost: "#2a2724",
+  ghost: v("ghost"),
 } as const;
 
 /** Mark specs from the method — fixed across every chart here. */

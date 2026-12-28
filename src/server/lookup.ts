@@ -24,7 +24,12 @@ export const MAX_KEYS = 12_000;
 /** Film keys look like "boxd:jUk4" or "ty:<normalised title>:<year>". */
 const KEY_PATTERN = /^(boxd:[A-Za-z0-9]{1,16}|ty:[^:]{0,200}:(\d{4}|\?))$/;
 
-export type LookupRequest = { filmKeys: string[] };
+/**
+ * `titles` carries (name, year) per key so a film the store has never seen can be
+ * searched on TMDB. boxd ids alone say nothing about which film they are. Titles
+ * are public facts about a film, not opinions, so the privacy line still holds.
+ */
+export type LookupRequest = { filmKeys: string[]; titles: Record<string, { name: string; year: number | null }> };
 
 export class BadRequest extends Error {}
 
@@ -45,7 +50,20 @@ export function parseRequest(body: unknown): LookupRequest {
     clean.push(k);
   }
   if (clean.length === 0) throw new BadRequest("None of the supplied film identifiers were usable.");
-  return { filmKeys: clean };
+
+  const rawTitles = (body as { titles?: unknown }).titles;
+  const titles: LookupRequest["titles"] = {};
+  if (typeof rawTitles === "object" && rawTitles !== null) {
+    for (const k of clean) {
+      const t = (rawTitles as Record<string, unknown>)[k];
+      if (!Array.isArray(t)) continue;
+      const [name, year] = t;
+      if (typeof name !== "string" || name.length === 0 || name.length > 300) continue;
+      const y = Number.isInteger(year) && year >= 1870 && year <= 2100 ? (year as number) : null;
+      titles[k] = { name, year: y };
+    }
+  }
+  return { filmKeys: clean, titles };
 }
 
 const obj = <V,>(m: Map<number | string, V>): Record<string, V> =>

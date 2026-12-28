@@ -195,6 +195,10 @@ export function Bars({
   const H = data.length * rowHeight + 6;
   const max = Math.max(1, ...data.map((d) => d.value));
   const barH = Math.min(MARK.barMaxThickness, rowHeight - 8);
+  // Labels are monospace (0.6em advance at 11px), so their width is computable:
+  // grow the gutter to fit the longest label rather than clipping it.
+  const longest = Math.max(0, ...data.map((d) => d.label.length));
+  labelWidth = Math.round(Math.min(W * 0.45, Math.max(labelWidth, longest * 6.6 + 12)));
   const plotW = W - labelWidth - 52;
 
   return (
@@ -210,10 +214,10 @@ export function Bars({
             onMouseLeave={() => setTip(null)}
           >
             <rect x={0} y={y} width={W} height={rowHeight} fill="transparent" />
-            <text x={labelWidth - 8} y={y + barH / 2 + 4} fontSize="11.5" fill={VIZ.inkSecondary} textAnchor="end">
+            <text x={labelWidth - 8} y={y + barH / 2 + 4} fontSize="11" fill={VIZ.inkSecondary} textAnchor="end">
               {d.label}
             </text>
-            <path d={roundedRight(labelWidth, y, w, barH, MARK.barRadius)} fill={d.color ?? VIZ.series[0]} />
+            <path d={roundedRight(labelWidth, y, w, barH, MARK.barRadius)} fill={d.color ?? VIZ.neutral} />
             <text
               x={labelWidth + w + 7}
               y={y + barH / 2 + 4}
