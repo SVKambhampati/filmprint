@@ -145,6 +145,7 @@ button { font: inherit; color: inherit; }
 /* ---------- links & buttons ---------- */
 .link { font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 5px; transition: color var(--dur) var(--ease); }
 .link:hover { color: var(--accent-text); }
+button.link { background: none; border: 0; padding: 0; cursor: pointer; }
 .btn {
   display: inline-flex; align-items: center; gap: 10px;
   min-height: 46px; padding: 0 20px; border-radius: 6px;

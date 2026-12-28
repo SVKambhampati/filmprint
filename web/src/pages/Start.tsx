@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
 import type { RunState } from "../App.tsx";
 import { Link } from "../router.tsx";
+import { filesFromDrop } from "../lib/analyze.ts";
 
 export function Start({ run, onFiles }: { run: RunState; onFiles: (files: File[]) => void }) {
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
   const working = run.kind === "working";
 
   return (
@@ -12,12 +14,12 @@ export function Start({ run, onFiles }: { run: RunState; onFiles: (files: File[]
       <div className="split">
         <div className="split-label">
           <span className="eyebrow">Upload</span>
-          <span className="eyebrow">One zip</span>
+          <span className="eyebrow">Zip or folder</span>
         </div>
         <div className="split-body upload-grid">
           <div>
             <h1 className="h1">Drop in your export.</h1>
-            <p className="lede gap-sm">One file from Letterboxd. Everything else happens in this tab.</p>
+            <p className="lede gap-sm">One export from Letterboxd, zipped or not. Everything else happens in this tab.</p>
             <ol className="howto">
               <li>
                 <div>
@@ -33,12 +35,12 @@ export function Start({ run, onFiles }: { run: RunState; onFiles: (files: File[]
               <li>
                 <div>
                   <b>Click "Export your data"</b>
-                  <p>You'll get a .zip file. Leave it zipped.</p>
+                  <p>You'll get a .zip, or a folder ending in "utc" if your browser unzips it. Either works.</p>
                 </div>
               </li>
               <li>
                 <div>
-                  <b>Drop it here</b>
+                  <b>Drop the zip or the folder here</b>
                   <p>Loose CSVs work too. ratings.csv alone is enough to start.</p>
                 </div>
               </li>
@@ -82,12 +84,12 @@ export function Start({ run, onFiles }: { run: RunState; onFiles: (files: File[]
                   onDrop={(e) => {
                     e.preventDefault();
                     setOver(false);
-                    onFiles([...e.dataTransfer.files]);
+                    filesFromDrop(e.dataTransfer).then(onFiles, () => onFiles([...e.dataTransfer.files]));
                   }}
                 >
                   <span className="eyebrow">{over ? "Let go" : "Drop zone"}</span>
                   <span className="drop-head">
-                    Drop the zip
+                    Drop the zip or folder
                     <br />
                     anywhere in here.
                   </span>
@@ -95,10 +97,25 @@ export function Start({ run, onFiles }: { run: RunState; onFiles: (files: File[]
                     <span>
                       or <u>choose a file</u>
                     </span>
-                    <span>.zip or .csv</span>
+                    <span>.zip, folder or .csv</span>
                   </span>
                 </button>
                 <input ref={input} type="file" accept=".zip,.csv" multiple hidden onChange={(e) => onFiles([...(e.target.files ?? [])])} />
+                <p className="small muted gap-sm">
+                  Got a folder instead?{" "}
+                  <button type="button" className="link" onClick={() => folderInput.current?.click()}>
+                    Choose the folder
+                  </button>
+                </p>
+                <input
+                  ref={(el) => {
+                    folderInput.current = el;
+                    el?.setAttribute("webkitdirectory", ""); // not in React's typings
+                  }}
+                  type="file"
+                  hidden
+                  onChange={(e) => onFiles([...(e.target.files ?? [])])}
+                />
                 {run.kind === "error" ? (
                   <p className="alert" role="alert">
                     <b>Couldn't read that.</b> {run.message}

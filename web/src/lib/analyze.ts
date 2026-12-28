@@ -18,6 +18,8 @@ export type ExportFiles = Partial<Record<"diary" | "ratings" | "watched" | "watc
 
 const WANTED = ["diary", "ratings", "watched", "watchlist", "reviews"] as const;
 const isWanted = (stem: string): stem is keyof ExportFiles => (WANTED as readonly string[]).includes(stem);
+/** Folders the export uses for removed or unrelated content; never read them. */
+const SKIP = /(^|\/)(deleted|orphaned|lists|likes)\//i;
 
 /**
  * Pull the CSVs we care about out of a Letterboxd export zip.
@@ -29,7 +31,7 @@ const isWanted = (stem: string): stem is keyof ExportFiles => (WANTED as readonl
 export function filesFromZip(bytes: Uint8Array): ExportFiles {
   const out: ExportFiles = {};
   for (const [name, data] of Object.entries(unzipSync(bytes))) {
-    if (/(^|\/)(deleted|orphaned|lists|likes)\//i.test(name)) continue;
+    if (SKIP.test(name)) continue;
     const base = name.split("/").pop() ?? "";
     const stem = base.replace(/\.csv$/i, "").toLowerCase();
     if (isWanted(stem)) out[stem] = strFromU8(data);
@@ -37,14 +39,41 @@ export function filesFromZip(bytes: Uint8Array): ExportFiles {
   return out;
 }
 
-/** Read loose CSVs, for someone who unzipped first. */
+/** Read loose CSVs or an unzipped export folder (same subfolder rules as the zip). */
 export async function filesFromList(files: File[]): Promise<ExportFiles> {
   const out: ExportFiles = {};
   for (const f of files) {
+    if (SKIP.test(f.webkitRelativePath || "")) continue;
     const stem = f.name.replace(/\.csv$/i, "").toLowerCase();
     if (isWanted(stem)) out[stem] = await f.text();
   }
   return out;
+}
+
+/**
+ * Files from a drag-and-drop, opening any dropped folders.
+ * The entries must be taken synchronously inside the drop handler, so call this
+ * before any await.
+ */
+export function filesFromDrop(dt: DataTransfer): Promise<File[]> {
+  const entries = [...dt.items].map((i) => i.webkitGetAsEntry?.()).filter((e): e is FileSystemEntry => !!e);
+  if (entries.length === 0) return Promise.resolve([...dt.files]);
+  const walk = async (entry: FileSystemEntry): Promise<File[]> => {
+    if (entry.isFile) {
+      return [await new Promise<File>((ok, fail) => (entry as FileSystemFileEntry).file(ok, fail))];
+    }
+    if (SKIP.test(entry.fullPath + "/")) return [];
+    const reader = (entry as FileSystemDirectoryEntry).createReader();
+    const all: FileSystemEntry[] = [];
+    // readEntries hands back one batch at a time; an empty batch means done.
+    for (;;) {
+      const batch = await new Promise<FileSystemEntry[]>((ok, fail) => reader.readEntries(ok, fail));
+      if (batch.length === 0) break;
+      all.push(...batch);
+    }
+    return (await Promise.all(all.map(walk))).flat();
+  };
+  return Promise.all(entries.map(walk)).then((lists) => lists.flat());
 }
 
 export async function readDrop(files: File[]): Promise<ExportFiles> {
