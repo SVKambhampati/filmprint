@@ -4,7 +4,7 @@ import { Link } from "../router.tsx";
 export type PillItem = { to: string; label: ReactNode; current: boolean };
 
 /**
- * A row of links with an amber bar that slides under the current one. Used for
+ * A row of links with an accent bar that slides under the current one. Used for
  * the header nav, catalog filters and result tabs. With no current item the bar
  * fades out.
  */

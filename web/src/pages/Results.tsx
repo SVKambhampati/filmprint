@@ -1,3 +1,11 @@
+/**
+ * Renders the Page that compose.ts produced: an overview of the strongest findings,
+ * one tab per category, and a "Not shown" tab explaining every stat that was
+ * held back and why. Each finding is a <StatCard> (components/StatCard.tsx), which
+ * draws its chart through viz/StatVisual.tsx.
+ *
+ * With no analysis in memory (a reload, a new tab) it says so instead of erroring.
+ */
 import { useEffect } from "react";
 import type { Analysis } from "../lib/analyze.ts";
 import type { ComposedStat } from "../../../src/stats/compose.ts";

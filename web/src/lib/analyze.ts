@@ -160,6 +160,7 @@ export async function analyze(
   onProgress?: (done: number, total: number) => void,
   lookup: LookupFn = httpLookup,
 ): Promise<Analysis> {
+  // Step 1 (in the browser): parse and clean the CSVs. See src/hygiene/normalize.ts.
   const summary = normalizeExport(files);
   const refs = [...allFilms(summary).values()];
   const filmKeys = refs.map((f) => f.key);
@@ -167,6 +168,8 @@ export async function analyze(
     throw new Error("No films found. A Letterboxd export should contain ratings.csv or watched.csv.");
   }
 
+  // Step 2 (the only network call): send film keys + titles, get metadata back.
+  // This is where the privacy promise is kept: `refs` holds no ratings or dates.
   const payload = await lookup(refs, onProgress);
   const maps = toMaps(payload);
 
@@ -181,8 +184,11 @@ export async function analyze(
     throw new Error("We couldn't match any of your films to film metadata right now. Please try again in a minute.");
   }
 
+  // Step 3 (back in the browser): measure what this user's data can support...
   const profile = buildProfile(summary, { joined });
+  // ...build the shared input every stat reads (src/stats/context.ts)...
   const ctx = buildContext({ summary, profile, joined, ...maps });
+  // ...then run every eligible stat and order the results into a page (src/stats/compose.ts).
 
   return { summary, profile, page: composePage(ctx, profile), matched: joined.size, requested: filmKeys.length };
 }

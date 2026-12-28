@@ -1,6 +1,7 @@
 /**
- * Build-time TMDB client. Never bundled into the browser — the API key lives in
- * .env and is read only by the generator.
+ * TMDB API client. Server-side only, never bundled into the browser: the API key
+ * lives in .env. Used by the /api/films handler (to resolve films nobody has
+ * uploaded before) and by the CLI generator.
  */
 import { APPEND_TO_RESPONSE, extractFilm, type FilmMetadata } from "./schema.ts";
 

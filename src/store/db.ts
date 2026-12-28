@@ -3,8 +3,8 @@
  *
  * This is the compounding asset: slug -> tmdb_id resolutions and the metadata
  * behind them are shared across every user, so user #1 pays the fuzzy-match cost
- * and user #500 gets an exact hit. It is a build-time artefact, not live
- * infrastructure.
+ * and user #500 gets an exact hit. The server reads from it and adds to it as new
+ * films are looked up (data/filmprint.db, using Node's built-in node:sqlite).
  *
  * It is deliberately NOT shipped to the browser as a static file. TMDB's terms
  * forbid redistributing their data, and a public JSON blob of 50k films is

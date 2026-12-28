@@ -1,3 +1,6 @@
+/**
+ * /privacy: plain-language account of exactly what is sent to the server (film titles) and what never is.
+ */
 import { Link } from "../router.tsx";
 
 export function Privacy() {

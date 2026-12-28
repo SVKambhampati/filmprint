@@ -1,3 +1,6 @@
+/**
+ * The landing page: the pitch, a sample finding drawn with made-up numbers, and links into the stats catalog.
+ */
 import { Link } from "../router.tsx";
 import { CATEGORIES, STATS } from "../content.ts";
 import { Columns } from "../viz/Primitives.tsx";

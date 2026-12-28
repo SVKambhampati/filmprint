@@ -2,6 +2,10 @@
  * H5 — "Your scale has collapsed."
  *
  * How much of a 10-point scale the user actually uses, in bits.
+ *
+ * Shape shared by every file in impl/: a pure function from StatContext to a
+ * StatResult (see ../result.ts) that carries a strength (strong/weak/none),
+ * a sentence for the page, and a `data` object for the chart.
  */
 import type { StatContext } from "../context.ts";
 import { entropyBits, bootstrapCI, type Interval } from "../primitives.ts";

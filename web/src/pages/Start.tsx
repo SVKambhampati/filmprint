@@ -1,3 +1,9 @@
+/**
+ * Accepts the export three ways: the .zip Letterboxd gives you, the unzipped
+ * "...-utc" folder (dropped, or picked with the folder picker), or loose CSVs.
+ * Whatever comes in is handed to App's upload(); this page only collects files and
+ * shows progress or an error.
+ */
 import { useRef, useState } from "react";
 import type { RunState } from "../App.tsx";
 import { Link } from "../router.tsx";

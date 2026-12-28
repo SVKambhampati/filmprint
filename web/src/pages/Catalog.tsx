@@ -1,3 +1,7 @@
+/**
+ * /stats: every stat the product knows, filterable by category. After an upload it
+ * also marks which ones made it into your results and which were held back.
+ */
 import type { Analysis } from "../lib/analyze.ts";
 import { Link } from "../router.tsx";
 import { Tabs } from "../components/Tabs.tsx";

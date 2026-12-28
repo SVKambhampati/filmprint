@@ -1,3 +1,12 @@
+/**
+ * The app shell. Three jobs:
+ *   1. Routing: picks a page from the URL (see router.tsx; no React Router).
+ *   2. Holding the results: `analysis` lives only in React state, in memory. Reload
+ *      the tab and it is gone. That is deliberate; nothing about a user's ratings
+ *      is ever saved, not even in localStorage.
+ *   3. The upload flow: `upload()` reads the files, `runFiles()` runs the whole
+ *      pipeline (lib/analyze.ts) while updating a progress bar, then goes to /you.
+ */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { analyze, readDrop, type Analysis, type ExportFiles } from "./lib/analyze.ts";
 import { Link, navigate, useLocation } from "./router.tsx";
@@ -9,6 +18,7 @@ import { Catalog } from "./pages/Catalog.tsx";
 import { Results } from "./pages/Results.tsx";
 import { Privacy } from "./pages/Privacy.tsx";
 
+/** What the upload page shows: nothing yet, a progress bar, or an error. */
 export type RunState =
   | { kind: "idle" }
   | { kind: "working"; note: string; pct?: number }
@@ -79,6 +89,7 @@ export function App() {
     document.title = path.startsWith("/you") ? "Your filmprint" : (TITLES[path] ?? "Not found · filmprint");
   }, [path]);
 
+  // The whole router: one if/else chain from URL path to page component.
   let page;
   if (path === "/") page = <Home hasResults={analysis != null} />;
   else if (path === "/start") page = <Start run={run} onFiles={upload} />;

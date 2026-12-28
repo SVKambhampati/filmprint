@@ -1,3 +1,16 @@
+/**
+ * Browser entry point.
+ *
+ * filmprint reads a Letterboxd export and turns it into ~28 statistical findings
+ * about someone's film taste. The analysis runs entirely in the browser. Only film titles go to our server (to look up metadata like
+ * genre and runtime); ratings, dates and reviews never leave this tab.
+ *
+ * Two halves of the codebase:
+ *   web/  React UI (pages, charts, styles), built by Vite
+ *   src/  everything else: CSV cleanup, TMDB matching, the SQLite cache, the stats
+ *         maths and the tiny Node server. The browser imports src/ code directly,
+ *         so the same stats run in the tab and in the CLI tools.
+ */
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 // Self-hosted on purpose: a font CDN request would leak visitors to a third party
