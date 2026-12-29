@@ -5,6 +5,7 @@ import { Link } from "../router.tsx";
 import { CATEGORIES, STATS } from "../content.ts";
 import { Columns } from "../viz/Primitives.tsx";
 import { PositionScales } from "../viz/Scatter.tsx";
+import { Stickers } from "../components/Stickers.tsx";
 
 const live = STATS.filter((s) => !s.blocked);
 
@@ -93,11 +94,12 @@ export function Home({ hasResults }: { hasResults: boolean }) {
   return (
     <>
       <section className="hero">
+        <Stickers set="home" />
         <div className="wrap hero-grid">
           <div className="hero-copy">
             <p className="eyebrow">For your Letterboxd export</p>
             <h1 className="display">
-              Your films, <em>read closely.</em>
+              Your films,<br /> <em>read closely.</em>
             </h1>
             <p className="lede">
               Letterboxd counts what you watched. filmprint reads it: how you rate, what you reward, and where you part ways

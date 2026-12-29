@@ -14,6 +14,9 @@ import { CATEGORIES, categoryBySlug, categoryOf } from "../content.ts";
 import { StatCard } from "../components/StatCard.tsx";
 import { Withheld } from "../components/Withheld.tsx";
 import { Tabs } from "../components/Tabs.tsx";
+import { Stickers } from "../components/Stickers.tsx";
+import { Months } from "../components/Months.tsx";
+import { GATES } from "../../../src/hygiene/thresholds.ts";
 
 export function Results({ analysis, path, onReset }: { analysis: Analysis | null; path: string; onReset: () => void }) {
   // Anchors like /you/taste#taste-radius: scroll once the entries exist.
@@ -62,6 +65,7 @@ export function Results({ analysis, path, onReset }: { analysis: Analysis | null
   const tabs = [
     { to: "/you", label: "Overview", n: null as number | null, current: tab === "" },
     ...CATEGORIES.map((c) => ({ to: `/you/${c.slug}`, label: c.label, n: byCat(c.id).length, current: tab === c.slug })),
+    { to: "/you/months", label: "Month by month", n: null, current: tab === "months" },
     { to: "/you/held", label: "Not shown", n: heldCount, current: tab === "held" },
   ];
 
@@ -76,20 +80,26 @@ export function Results({ analysis, path, onReset }: { analysis: Analysis | null
   return (
     <>
       <section className="results-head">
+        <Stickers set="results" />
         <div className="wrap">
           <p className="eyebrow">Your filmprint</p>
           <div className="results-title">
             <h1 className="h1">{profile.nRated.toLocaleString()} films, read closely.</h1>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                onReset();
-                navigate("/start");
-              }}
-            >
-              Start over
-            </button>
+            <div className="results-actions">
+              <Link to="/you/wrapped" className="btn btn-sm">
+                Play your Wrapped <span className="arrow" aria-hidden>→</span>
+              </Link>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  onReset();
+                  navigate("/start");
+                }}
+              >
+                Start over
+              </button>
+            </div>
           </div>
           <dl className="tally">
             {counts.map(([n, label]) => (
@@ -137,7 +147,27 @@ export function Results({ analysis, path, onReset }: { analysis: Analysis | null
             </div>
           </div>
         ) : null}
-        {tab !== "" && !cat && tab !== "held" ? (
+        {tab === "months" ? (
+          <div className="split">
+            <div className="split-label">
+              <span className="eyebrow">Month by month</span>
+              <span className="eyebrow">{summary.audit.cleanDatedCount} dated entries</span>
+            </div>
+            <div className="split-body">
+              <h2 className="h2">
+                Your films, <em>month by month.</em>
+              </h2>
+              <p className="lede">
+                Films, hours and the average rating for every month you logged. A month shows an average from {GATES.subgroupMean} ratings,
+                and a standout from {GATES.subgroupName} films.
+              </p>
+              <div className="gap-top">
+                <Months ctx={analysis.ctx} />
+              </div>
+            </div>
+          </div>
+        ) : null}
+        {tab !== "" && !cat && tab !== "held" && tab !== "months" ? (
           <p>
             No such section. <Link to="/you">Back to the overview</Link>
           </p>

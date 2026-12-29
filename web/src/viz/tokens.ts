@@ -5,8 +5,8 @@
  *
  * The categorical slots are VALIDATED per theme, not chosen by eye
  * (dataviz validate_palette.js, --pairs all):
- *   light  "#00806a,#c2571b,#5b5fc7" on #f3f7f5 → all pass; worst CVD ΔE 9.7
- *   dark   "#2db08f,#de7a42,#8f93f0" on #0c1615 → all pass; worst CVD ΔE 10.6
+ *   light  "#2f5bff,#e0442e,#1a8f63" on #f1efe9 → all pass; worst CVD ΔE 9.8
+ *   dark   "#5c7dff,#e8604a,#1f9480" on #0d0d0d → all pass; worst CVD ΔE 8.0
  * Change a hex in styles.css and the validator must be re-run. See DESIGN.md §4.
  */
 
@@ -20,13 +20,13 @@ export const VIZ = {
   grid: v("grid"),
   axis: v("axis"),
 
-  /** Categorical slots, in fixed order: teal, burnt orange, periwinkle. Never cycled. */
+  /** Categorical slots, in fixed order: cobalt, tabloid red, green. Never cycled. */
   series: [v("s0"), v("s1"), v("s2")] as const,
 
-  /** Diverging: orange/teal poles through a neutral midpoint. */
+  /** Diverging: red/cobalt poles through a neutral midpoint. */
   diverging: { positive: v("s1"), midpoint: v("mid"), negative: v("s0") },
 
-  /** Sequential teal, low→high, in discrete steps. */
+  /** Sequential cobalt, low→high, in discrete steps. */
   sequential: [v("q0"), v("q1"), v("q2"), v("q3"), v("q4"), v("q5")] as const,
 
   /** A single series where no mark is singled out. */

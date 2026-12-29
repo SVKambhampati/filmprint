@@ -9,7 +9,7 @@
 import { unzipSync, strFromU8 } from "fflate";
 import { normalizeExport, allFilms, type ExportSummary, type FilmRef } from "../../../src/hygiene/normalize.ts";
 import { buildProfile } from "../../../src/stats/profile.ts";
-import { buildContext } from "../../../src/stats/context.ts";
+import { buildContext, type StatContext } from "../../../src/stats/context.ts";
 import { composePage, type Page } from "../../../src/stats/compose.ts";
 import type { MetadataPayload, JoinedFilm } from "../../../src/store/types.ts";
 import type { SampleProfile } from "../../../src/stats/registry.ts";
@@ -101,6 +101,8 @@ export type Analysis = {
   summary: ExportSummary;
   profile: SampleProfile;
   page: Page;
+  /** Kept for the calendar views (src/stats/wrapped.ts), which read the joined films directly. */
+  ctx: StatContext;
   matched: number;
   requested: number;
 };
@@ -190,5 +192,5 @@ export async function analyze(
   const ctx = buildContext({ summary, profile, joined, ...maps });
   // ...then run every eligible stat and order the results into a page (src/stats/compose.ts).
 
-  return { summary, profile, page: composePage(ctx, profile), matched: joined.size, requested: filmKeys.length };
+  return { summary, profile, page: composePage(ctx, profile), ctx, matched: joined.size, requested: filmKeys.length };
 }

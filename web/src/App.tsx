@@ -17,6 +17,7 @@ import { Start } from "./pages/Start.tsx";
 import { Catalog } from "./pages/Catalog.tsx";
 import { Results } from "./pages/Results.tsx";
 import { Privacy } from "./pages/Privacy.tsx";
+import { Wrapped } from "./components/Wrapped.tsx";
 
 /** What the upload page shows: nothing yet, a progress bar, or an error. */
 export type RunState =
@@ -94,6 +95,7 @@ export function App() {
   if (path === "/") page = <Home hasResults={analysis != null} />;
   else if (path === "/start") page = <Start run={run} onFiles={upload} />;
   else if (path === "/stats") page = <Catalog analysis={analysis} query={query} />;
+  else if (path === "/you/wrapped" && analysis) page = <Wrapped analysis={analysis} year={Number(query.get("year")) || null} />;
   else if (path === "/you" || path.startsWith("/you/")) page = <Results analysis={analysis} path={path} onReset={() => setAnalysis(null)} />;
   else if (path === "/privacy") page = <Privacy />;
   else page = <NotFound />;
@@ -103,12 +105,23 @@ export function App() {
       <a className="skip" href="#main">
         Skip to content
       </a>
+      <Marquee />
       <Header path={path} hasResults={analysis != null} />
       <main id="main" key={path.startsWith("/you") ? "/you" : path} className="page">
         {page}
       </main>
       <Footer />
     </>
+  );
+}
+
+/** The scrolling strip above the header. Decorative: the same lines are on the home and privacy pages. */
+function Marquee() {
+  const line = "Your ratings never leave the browser ✦ Stats about how you rate, what you reward, and where you part ways with the crowd ✦ Free, no account ✦ Works with any Letterboxd export ✦ ";
+  return (
+    <div className="marquee" aria-hidden>
+      <span>{line.repeat(3)}</span>
+    </div>
   );
 }
 
@@ -129,9 +142,9 @@ function Header({ path, hasResults }: { path: string; hasResults: boolean }) {
   const nav = [
     { to: "/stats", label: "The stats" },
     { to: "/privacy", label: "Privacy" },
-    ...(hasResults ? [{ to: "/you", label: "Your results" }] : []),
+    ...(hasResults ? [{ to: "/you", label: "Your results" }, { to: "/you/wrapped", label: "Wrapped" }] : []),
   ];
-  const current = (to: string) => (to === "/you" ? path.startsWith("/you") : path === to);
+  const current = (to: string) => (to === "/you" ? path.startsWith("/you") && path !== "/you/wrapped" : path === to);
   return (
     <header className="site-header">
       <div className="wrap header-row">
